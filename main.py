@@ -162,7 +162,7 @@ class Optimizer_ADAGrad:
         self.iterations += 1
 
 class Optimizer_Adam:
-    def __init__(self, learning_rate=0.05, decay=0.0, epsilon=1e-7, beta_1=0.9, beta_2=0.999):
+    def __init__(self, learning_rate=0.02, decay=0.0, epsilon=1e-7, beta_1=0.9, beta_2=0.999):
         self.learning_rate = learning_rate
         self.current_learning_rate = learning_rate
         self.decay = decay
@@ -212,11 +212,11 @@ dense2 = Layer_Dense(64, 3)
 loss_activaiton = Activation_Softmax_Loss_CategoricalCrossentropy()
 # optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
 # optimizer = Optimizer_ADAGrad(decay= 1e-4)
-optimizer = Optimizer_Adam(decay= 5e-7)
+optimizer = Optimizer_Adam(learning_rate= 0.06, decay= 5e-7)
 
 
 
-for epoch in range(10001):
+for epoch in range(11001):
     dense1.forward(X)
     activation1.forward(dense1.output)
     dense2.forward(activation1.output)
@@ -240,3 +240,19 @@ for epoch in range(10001):
     optimizer.update_params(dense1)
     optimizer.update_params(dense2)
     optimizer.post_update_params()
+
+
+X_test, y_test = spiral_data(samples = 100, classes = 3)
+
+dense1.forward(X_test)
+activation1.forward(dense1.output)
+dense2.forward(activation1.output)
+loss = loss_activaiton.forward(dense2.output, y)
+
+predictions = np.argmax(loss_activaiton.output, axis=1)
+if len(y.shape) == 2:
+    y = np.argmax(y, axis=1)
+accuracy = np.mean(predictions == y)
+
+print(f'acc: {accuracy:.3f}, ' + f'loss: {loss:.3f}, ' + f'lr: {optimizer.current_learning_rate}')
+
