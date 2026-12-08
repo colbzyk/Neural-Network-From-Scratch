@@ -26,7 +26,7 @@ class Layer_Dense:
         if self.weight_regularizer_l1 > 0:
             dL1 = np.ones_like(self.weights)
             dL1[self.weights<0] = -1
-            self.dweights += self.weight_regularizer_l1 *dL1
+            self.dweights += self.weight_regularizer_l1 * dL1
 
         if self.weight_regularizer_l2 > 0:
             self.dweights += 2 * self.weight_regularizer_l2 * self.weights
@@ -34,10 +34,10 @@ class Layer_Dense:
         if self.bias_regularizer_l1 > 0:
             dL1 = np.ones_like(self.biases)
             dL1[self.biases<0] = -1
-            self.dweights += self.bias_regularizer_l1 *dL1
+            self.dbiases += self.bias_regularizer_l1 * dL1
 
         if self.bias_regularizer_l2 > 0:
-            self.dbiases += 2 * self.bias_regularizer_l2 * self.dbiases
+            self.dbiases += 2 * self.bias_regularizer_l2 * self.biases
 
         self.dinputs = np.dot(dvalues, self.weights.T)
 
@@ -243,17 +243,17 @@ X, y = spiral_data(samples=100, classes=3)
 # plt.scatter(X[:, 0], X[:, 1], c=y, s=40, cmap='brg')
 # plt.show()
 
-dense1 = Layer_Dense(2,64, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e4)
+dense1 = Layer_Dense(2,64, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e-4)
 activation1 = Activation_Relu()
-dense2 = Layer_Dense(64, 3, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e4)
+dense2 = Layer_Dense(64, 3)
 loss_activaiton = Activation_Softmax_Loss_CategoricalCrossentropy()
 # optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
 # optimizer = Optimizer_ADAGrad(decay= 1e-4)
-optimizer = Optimizer_Adam(learning_rate= 0.06, decay= 5e-7)
+optimizer = Optimizer_Adam(learning_rate= 0.02, decay= 5e-7)
 
 
 
-for epoch in range(11001):
+for epoch in range(10001):
     dense1.forward(X)
     activation1.forward(dense1.output)
     dense2.forward(activation1.output)
