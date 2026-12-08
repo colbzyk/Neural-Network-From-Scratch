@@ -239,24 +239,40 @@ class Optimizer_Adam:
     def post_update_params(self):
         self.iterations += 1
 
-X, y = spiral_data(samples=100, classes=3)
+class Layer_Dropout:
+    def __init__(self, rate):
+        self.rate = 1-rate
+
+    def forward(self, inputs):
+        self.inputs = inputs
+
+        self.binary_mask = np.random.binomial(1, self.rate, size= inputs.shape) / self.rate
+
+        self.output = inputs * self.binary_mask
+
+    def backward(self, dvalues):
+        self.dinputs = dvalues * self.binary_mask
+
+X, y = spiral_data(samples=1000, classes=3)
 # plt.scatter(X[:, 0], X[:, 1], c=y, s=40, cmap='brg')
 # plt.show()
 
 dense1 = Layer_Dense(2,64, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e-4)
 activation1 = Activation_Relu()
+dropout1 = Layer_Dropout(0.1)
 dense2 = Layer_Dense(64, 3)
 loss_activaiton = Activation_Softmax_Loss_CategoricalCrossentropy()
 # optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
 # optimizer = Optimizer_ADAGrad(decay= 1e-4)
-optimizer = Optimizer_Adam(learning_rate= 0.02, decay= 5e-7)
+optimizer = Optimizer_Adam(learning_rate= 0.05, decay= 5e-5)
 
 
 
 for epoch in range(10001):
     dense1.forward(X)
     activation1.forward(dense1.output)
-    dense2.forward(activation1.output)
+    dropout1.forward(activation1.output)
+    dense2.forward(dropout1.output)
     regularization_loss = loss_activaiton.loss.regularization_loss(dense1) + loss_activaiton.loss.regularization_loss(dense2)
     data_loss = loss_activaiton.forward(dense2.output, y)
     loss = data_loss + regularization_loss
@@ -271,7 +287,8 @@ for epoch in range(10001):
 
     loss_activaiton.backward(loss_activaiton.output, y)
     dense2.backward(loss_activaiton.dinputs)
-    activation1.backward(dense2.dinputs)
+    dropout1.backward(dense2.dinputs)
+    activation1.backward(dropout1.dinputs)
     dense1.backward(activation1.dinputs)
 
     optimizer.pre_update_params()
