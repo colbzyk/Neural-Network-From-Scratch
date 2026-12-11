@@ -157,7 +157,7 @@ class Loss_BinaryCrossentropy(Loss):
 
         self.dinputs = -(y_true / clipped_dvalues - (1 - y_true) / (1 - clipped_dvalues)) / outputs
         self.dinputs = self.dinputs / samples
-        
+
 class Optimizer_SGD:
     def __init__(self, learning_rate=1.0, decay=0.0, momentum=0.0):
         self.learning_rate = learning_rate
@@ -283,7 +283,7 @@ y = y.reshape(-1, 1)
 
 dense1 = Layer_Dense(2,64, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e-4)
 activation1 = Activation_Relu()
-dropout1 = Layer_Dropout(0.1)
+# dropout1 = Layer_Dropout(0.1)
 dense2 = Layer_Dense(64, 1)
 activation2 = Activation_Sigmoid()
 # loss_activaiton = Activation_Softmax_Loss_CategoricalCrossentropy()
@@ -297,8 +297,8 @@ optimizer = Optimizer_Adam(decay= 5e-7)
 for epoch in range(10001):
     dense1.forward(X)
     activation1.forward(dense1.output)
-    dropout1.forward(activation1.output)
-    dense2.forward(dropout1.output)
+    # dropout1.forward(activation1.output)
+    dense2.forward(activation1.output)
     activation2.forward(dense2.output)
     regularization_loss = loss_function.regularization_loss(dense1) + loss_function.regularization_loss(dense2)
     data_loss = loss_function.calculate(activation2.output, y)
@@ -315,8 +315,8 @@ for epoch in range(10001):
     loss_function.backward(activation2.output, y)
     activation2.backward(loss_function.dinputs)
     dense2.backward(activation2.dinputs)
-    dropout1.backward(dense2.dinputs)
-    activation1.backward(dropout1.dinputs)
+    # dropout1.backward(dense2.dinputs)
+    activation1.backward(dense2.dinputs)
     dense1.backward(activation1.dinputs)
 
     optimizer.pre_update_params()
