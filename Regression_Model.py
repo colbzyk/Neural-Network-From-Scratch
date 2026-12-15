@@ -1,7 +1,7 @@
 import numpy as np
 import nnfs
 import matplotlib.pyplot as plt
-from nnfs.datasets import spiral_data, vertical_data
+from nnfs.datasets import sine_data
 
 nnfs.init()
 
@@ -50,113 +50,13 @@ class Activation_Relu:
         self.dinputs = dvalues.copy()
         self.dinputs[self.inputs<=0] = 0
 
-class Activation_Softmax:
-    def forward(self, inputs):
-        exponentials = np.exp(inputs - np.max(inputs, axis=1, keepdims=True))
-        probabilities = exponentials/ np.sum(exponentials, axis=1, keepdims=True)
-        self.output = probabilities
-
-    def backward(self, dvalues):
-
-        self.dinputs = np.empty_like(dvalues)
-
-        for index, (single_output, single_dvalues) in enumerate(zip(self.output, dvalues)):
-            single_output = single_output.reshape(-1, 1)
-
-            jacobian_matrix = np.diagflat(single_output) - np.dot(single_output, single_output.T)
-            self.dinputs[index] = np.dot(jacobian_matrix, single_dvalues)
-
-class Activation_Sigmoid:
+class Activation_Linear:
     def forward(self, inputs):
         self.inputs = inputs
-        self.output = 1/(1+np.exp(-inputs))
-    
+        self.output = inputs
+
     def backward(self, dvalues):
-        self.dinputs = dvalues * (1-self.output) * self.output
-
-class Loss:
-    def calculate(self, output, y):
-        sample_losses = self.forward(output, y)
-        data_loss = np.mean(sample_losses)
-        return data_loss
-    
-    def regularization_loss(self,layer):
-        regularization_loss = 0
-
-        if layer.weight_regularizer_l1 > 0:
-            regularization_loss += layer.weight_regularizer_l1 * np.sum(np.abs(layer.weights))
-
-        if layer.weight_regularizer_l2 > 0:
-            regularization_loss += layer.weight_regularizer_l2 * np.sum(layer.weights * layer.weights)
-
-        if layer.bias_regularizer_l1 > 0:
-            regularization_loss += layer.bias_regularizer_l1 * np.sum(np.abs(layer.biases))
-
-        if layer.bias_regularizer_l2 > 0:
-            regularization_loss += layer.bias_regularizer_l2 * np.sum(layer.biases * layer.biases)
-        
-        return regularization_loss
-
-class Loss_CategoricleCrossentropy(Loss):
-    def forward(self, y_pred, y_true):
-        samples = len(y_pred)
-
-        y_pred_clipped = np.clip(y_pred, 1e-7, 1-1e-7)
-
-        if len(y_true.shape) == 1:
-            correct_confidences = y_pred_clipped[range(samples), y_true]
-
-        elif len(y_true.shape) == 2:
-            correct_confidences = np.sum(y_true*y_pred_clipped, axis=1)
-
-        negative_log_likelihoods = -np.log(correct_confidences)
-        return negative_log_likelihoods
-
-    def backward(self, dvalues, y_true):
-        samples = len(dvalues)
-
-        labels = len(dvalues[0])
-
-        if len(y_true.shape) == 1:
-            y_true = np.eye(labels)[y_true]
-
-        self.dinputs = -y_true / dvalues
-        self.dinputs = self.dinputs / samples
-
-class Activation_Softmax_Loss_CategoricalCrossentropy():
-    def __init__(self):
-        self.activation = Activation_Softmax()
-        self.loss = Loss_CategoricleCrossentropy()
-
-    def forward(self, inputs, y_true):
-        self.activation.forward(inputs)
-        self.output = self.activation.output
-        return self.loss.calculate(self.output, y_true)
-
-    def backward(self, dvalues, y_true):
-        samples = len(dvalues)
-
-        if len(y_true.shape) == 2:
-            y_true = np.argmax(y_true, axis = 1)
-
         self.dinputs = dvalues.copy()
-        self.dinputs[range(samples), y_true] -= 1
-        self.dinputs = self.dinputs / samples
-
-class Loss_BinaryCrossentropy(Loss):
-    def forward(self, y_pred, y_true):
-        y_pred_clipped = np.clip(y_pred, 1e-7, 1 - 1e-7)
-        sample_losses = -(y_true*np.log(y_pred_clipped) + (1 - y_true) * np.log(1 - y_pred_clipped))
-        sample_losses = np.mean(sample_losses, axis=-1)
-        return sample_losses
-    def backward(self,dvalues, y_true):
-        samples = len(dvalues)
-        outputs = len(dvalues[0])
-
-        clipped_dvalues = np.clip(dvalues, 1e-7, 1 - 1e-7)
-
-        self.dinputs = -(y_true / clipped_dvalues - (1 - y_true) / (1 - clipped_dvalues)) / outputs
-        self.dinputs = self.dinputs / samples
 
 class Optimizer_SGD:
     def __init__(self, learning_rate=1.0, decay=0.0, momentum=0.0):
@@ -276,23 +176,61 @@ class Layer_Dropout:
     def backward(self, dvalues):
         self.dinputs = dvalues * self.binary_mask
 
-X, y = spiral_data(samples=100, classes=2)
-y = y.reshape(-1, 1)
+class Loss:
+    def calculate(self, output, y):
+        sample_losses = self.forward(output, y)
+        data_loss = np.mean(sample_losses)
+        return data_loss
+    
+    def regularization_loss(self,layer):
+        regularization_loss = 0
+
+        if layer.weight_regularizer_l1 > 0:
+            regularization_loss += layer.weight_regularizer_l1 * np.sum(np.abs(layer.weights))
+
+        if layer.weight_regularizer_l2 > 0:
+            regularization_loss += layer.weight_regularizer_l2 * np.sum(layer.weights * layer.weights)
+
+        if layer.bias_regularizer_l1 > 0:
+            regularization_loss += layer.bias_regularizer_l1 * np.sum(np.abs(layer.biases))
+
+        if layer.bias_regularizer_l2 > 0:
+            regularization_loss += layer.bias_regularizer_l2 * np.sum(layer.biases * layer.biases)
+        
+        return regularization_loss
+
+class Loss_MeanSquaredError(Loss):
+    def forward(self, y_pred, y_true):
+        sample_losses = np.mean((y_true - y_pred)**2, axis=-1)
+        return sample_losses
+    def backward(self, dvalues, y_true):
+        samples = len(dvalues)
+        outputs = len(dvalues[0])
+
+        self.dinputs = -2 * (y_true - dvalues) / outputs
+        self.dinputs = self.dinputs / samples
+
+
+
+X, y = sine_data()
+
 # plt.scatter(X[:, 0], X[:, 1], c=y, s=40, cmap='brg')
 # plt.show()
 
-dense1 = Layer_Dense(2,64, weight_regularizer_l2 = 5e-4, bias_regularizer_l2=5e-4)
+dense1 = Layer_Dense(1,64)
 activation1 = Activation_Relu()
-# dropout1 = Layer_Dropout(0.1)
-dense2 = Layer_Dense(64, 1)
-activation2 = Activation_Sigmoid()
-# loss_activaiton = Activation_Softmax_Loss_CategoricalCrossentropy()
-loss_function = Loss_BinaryCrossentropy()
+dense2 = Layer_Dense(64,64)
+activation2 = Activation_Relu()
+dense3 = Layer_Dense(64, 1)
+activation3 = Activation_Linear()
+
 # optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
 # optimizer = Optimizer_ADAGrad(decay= 1e-4)
 optimizer = Optimizer_Adam(decay= 5e-7)
 
+loss_function = Loss_MeanSquaredError()
 
+accuracy_precision = np.std(y) / 250
 
 for epoch in range(10001):
     dense1.forward(X)
@@ -300,20 +238,22 @@ for epoch in range(10001):
     # dropout1.forward(activation1.output)
     dense2.forward(activation1.output)
     activation2.forward(dense2.output)
-    regularization_loss = loss_function.regularization_loss(dense1) + loss_function.regularization_loss(dense2)
-    data_loss = loss_function.calculate(activation2.output, y)
+    dense3.forward(activation2.output)
+    activation3.forward(dense3.output)
+    regularization_loss = loss_function.regularization_loss(dense1) + loss_function.regularization_loss(dense2) + loss_function.regularization_loss(dense3)
+    data_loss = loss_function.calculate(activation3.output, y)
     loss = data_loss + regularization_loss
-    #accuracy
-    predictions = (activation2.output>0.5) * 1
-    # if len(y.shape) == 2:
-    #     y = np.argmax(y, axis=1)
-    accuracy = np.mean(predictions == y)
+
+    predictions = activation3.output
+    accuracy = np.mean(np.absolute(predictions-y) < accuracy_precision)
 
     if not epoch % 100:
         print(f'epoch: {epoch}, ' + f'acc: {accuracy:.3f}, ' + f'loss: {loss:.3f}, ' + f'reg_loss:{regularization_loss:.3f}, ' + f'data_loss:{data_loss:.3f}, ' + f'lr: {optimizer.current_learning_rate:.4f}')
 
-    loss_function.backward(activation2.output, y)
-    activation2.backward(loss_function.dinputs)
+    loss_function.backward(activation3.output, y)
+    activation3.backward(loss_function.dinputs)
+    dense3.backward(activation3.dinputs)
+    activation2.backward(dense3.dinputs)
     dense2.backward(activation2.dinputs)
     # dropout1.backward(dense2.dinputs)
     activation1.backward(dense2.dinputs)
@@ -322,23 +262,27 @@ for epoch in range(10001):
     optimizer.pre_update_params()
     optimizer.update_params(dense1)
     optimizer.update_params(dense2)
+    optimizer.update_params(dense3)
     optimizer.post_update_params()
 
 
-X_test, y_test = spiral_data(samples = 100, classes = 2)
+X_test, y_test = sine_data()
 
-y_test = y_test.reshape(-1, 1)
 
 dense1.forward(X_test)
 activation1.forward(dense1.output)
 dense2.forward(activation1.output)
 activation2.forward(dense2.output)
-loss = loss_function.calculate(activation2.output, y_test)
+dense3.forward(activation2.output)
+activation3.forward(dense3.output)
+loss = loss_function.calculate(activation3.output, y_test)
 
-predictions = (activation2.output>0.5) * 1
-# if len(y.shape) == 2:
-#     y = np.argmax(y, axis=1)
-accuracy = np.mean(predictions == y_test)
+predictions = activation3.output
+accuracy = np.mean(np.absolute(predictions-y_test) < accuracy_precision)
 
 print(f'acc: {accuracy:.3f}, ' + f'loss: {loss:.3f}, ' + f'lr: {optimizer.current_learning_rate}')
+
+plt.plot(X_test, y_test)
+plt.plot(X_test, activation3.output)
+plt.show()
 
