@@ -7,7 +7,7 @@ nnfs.init()
 
 class Layer_Dense:
     def __init__(self, n_inputs, n_neurons, weight_regularizer_l1=0.0, bias_regularizer_l1=0.0, weight_regularizer_l2=0.0, bias_regularizer_l2=0.0):
-        self.weights = 0.01 * np.random.randn(n_inputs, n_neurons)
+        self.weights = 0.1 * np.random.randn(n_inputs, n_neurons)
         self.biases = np.zeros((1, n_neurons))
 
         self.weight_regularizer_l1 = weight_regularizer_l1
@@ -226,7 +226,7 @@ activation3 = Activation_Linear()
 
 # optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
 # optimizer = Optimizer_ADAGrad(decay= 1e-4)
-optimizer = Optimizer_Adam(decay= 5e-7)
+optimizer = Optimizer_Adam(learning_rate = 0.005, decay= 1e-3)
 
 loss_function = Loss_MeanSquaredError()
 
