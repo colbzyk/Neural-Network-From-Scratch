@@ -1,0 +1,9 @@
+# Binary cross entropy code
+# activation2 = Activation_Sigmoid()
+# loss_function = Loss_BinaryCrossentropy()
+
+# loss = data_loss + regularization_loss
+
+# predictions = (activation2.output>0.5) * 1
+
+# accuracy = np.mean(predictions == y)
