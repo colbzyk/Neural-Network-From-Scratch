@@ -1,4 +1,6 @@
 # Binary cross entropy code
+
+# y = y.reshape(-1, 1)
 # activation2 = Activation_Sigmoid()
 # loss_function = Loss_BinaryCrossentropy()
 

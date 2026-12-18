@@ -276,8 +276,8 @@ class Layer_Dropout:
     def backward(self, dvalues):
         self.dinputs = dvalues * self.binary_mask
 
-X, y = spiral_data(samples=300, classes=3)
-y = y.reshape(-1, 1)
+X, y = spiral_data(samples=1000, classes=3)
+# y = y.reshape(-1, 1)
 # plt.scatter(X[:, 0], X[:, 1], c=y, s=40, cmap='brg')
 # plt.show()
 
@@ -323,8 +323,8 @@ for epoch in range(10001):
     optimizer.post_update_params()
 
 
-X_test, y_test = spiral_data(samples = 300, classes = 3)
-y_test = y_test.reshape(-1, 1)
+X_test, y_test = spiral_data(samples = 1000, classes = 3)
+# y_test = y_test.reshape(-1, 1)
 
 dense1.forward(X_test)
 activation1.forward(dense1.output)
