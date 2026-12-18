@@ -2,7 +2,7 @@ import numpy as np
 import nnfs
 import matplotlib.pyplot as plt
 from nnfs.datasets import spiral_data, vertical_data
-from Classification_Components import Layer_Dense, Activation_Relu, Activation_Sigmoid, Loss_BinaryCrossentropy, Optimizer_Adam, Layer_Dropout
+from Classification_Model.Classification_Components import Layer_Dense, Activation_Relu, Activation_Sigmoid, Loss_BinaryCrossentropy, Optimizer_Adam, Layer_Dropout
 
 nnfs.init()
 
