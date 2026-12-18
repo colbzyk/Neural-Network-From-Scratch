@@ -9,3 +9,6 @@
 # predictions = (activation2.output>0.5) * 1
 
 # accuracy = np.mean(predictions == y)
+
+# optimizer = Optimizer_SGD(decay= 1e-4, momentum= 0.9)
+# optimizer = Optimizer_ADAGrad(decay= 1e-4)

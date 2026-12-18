@@ -51,6 +51,9 @@ class Activation_Relu:
         self.dinputs[self.inputs<=0] = 0
 
 class Activation_Linear:
+    def predictions(self, outputs):
+        return outputs
+    
     def forward(self, inputs):
         self.inputs = inputs
         self.output = inputs
@@ -210,8 +213,22 @@ class Loss_MeanSquaredError(Loss):
         self.dinputs = -2 * (y_true - dvalues) / outputs
         self.dinputs = self.dinputs / samples
 
+class Accuracy:
+    def calculate(self, predictions, y):
+        comparisons = self.compare(predictions, y)
+        accuracy = np.mean(comparisons)
+        return accuracy
 
+class Accuracy_Regression(Accuracy):
+    def __init__(self):
+        self.precision = None
 
+    def init(self, y, reinit=False):
+        if self.precision is None or reinit:
+            self.precision = np.std(y) / 250
+
+    def compare(self, predictions, y):
+        return np.absolute(predictions - y) < self.precision
 X, y = sine_data()
 
 # plt.scatter(X[:, 0], X[:, 1], c=y, s=40, cmap='brg')
