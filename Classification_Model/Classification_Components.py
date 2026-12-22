@@ -6,7 +6,7 @@ from nnfs.datasets import spiral_data, vertical_data
 nnfs.init()
 
 class Layer_Input:
-    def forward(self,inputs):
+    def forward(self,inputs, training):
         self.output = inputs
 
 class Layer_Dense:
@@ -19,7 +19,7 @@ class Layer_Dense:
         self.weight_regularizer_l2 = weight_regularizer_l2
         self.bias_regularizer_l2 = bias_regularizer_l2
 
-    def forward(self, inputs):
+    def forward(self, inputs, training):
         self.inputs = inputs
         self.output = np.dot(inputs, self.weights) + self.biases
 
@@ -49,7 +49,7 @@ class Activation_Relu:
     def predictions(self, outputs):
         return outputs
     
-    def forward(self, inputs):
+    def forward(self, inputs, training):
         self.inputs = inputs
         self.output = np.maximum(0, inputs)
 
@@ -61,7 +61,7 @@ class Activation_Softmax:
     def predictions(self, outputs):
         return np.argmax(outputs, axis=1)
 
-    def forward(self, inputs):
+    def forward(self, inputs, training):
         exponentials = np.exp(inputs - np.max(inputs, axis=1, keepdims=True))
         probabilities = exponentials/ np.sum(exponentials, axis=1, keepdims=True)
         self.output = probabilities
@@ -96,16 +96,24 @@ class Loss:
         self.accumulated_count = 0
 
     def calculate(self, output, y, *, include_regularization=False):
-        sample_losses = self.forward(output, y)
+        sample_losses = self.forward(output, y, training=False)
         data_loss = np.mean(sample_losses)
 
         if not hasattr(self, 'accumulated_sum'):
             self.new_pass()
+
         self.accumulated_sum += np.sum(sample_losses)
         self.accumulated_count += len(sample_losses)
 
         if not include_regularization:
             return data_loss
+
+        return data_loss, self.regularization_loss()
+
+    def calculate_accumulated(self, *, include_regularization=False):
+        data_loss = self.accumulated_sum / self.accumulated_count
+        if not include_regularization:
+            return data_loss 
 
         return data_loss, self.regularization_loss()
     
@@ -128,7 +136,7 @@ class Loss:
         return regularization_loss
 
 class Loss_CategoricleCrossentropy(Loss):
-    def forward(self, y_pred, y_true):
+    def forward(self, y_pred, y_true, training):
         samples = len(y_pred)
 
         y_pred_clipped = np.clip(y_pred, 1e-7, 1-1e-7)
@@ -158,8 +166,8 @@ class Activation_Softmax_Loss_CategoricalCrossentropy():
         self.activation = Activation_Softmax()
         self.loss = Loss_CategoricleCrossentropy()
 
-    def forward(self, inputs):
-        self.activation.forward(inputs)
+    def forward(self, inputs, training):
+        self.activation.forward(inputs, training)
         self.output = self.activation.output
         # return self.loss.calculate(self.output, y_true)
 
@@ -296,9 +304,13 @@ class Layer_Dropout:
     def __init__(self, rate=0.1):
         self.rate = 1-rate
 
-    def forward(self, inputs):
+    def forward(self, inputs, training):
         self.inputs = inputs
 
+        if not training:
+            self.output = inputs.copy()
+            return 
+        
         self.binary_mask = np.random.binomial(1, self.rate, size= inputs.shape) / self.rate
 
         self.output = inputs * self.binary_mask
@@ -310,7 +322,22 @@ class Accuracy:
     def calculate(self, predictions, y):
         comparisons = self.compare(predictions, y)
         accuracy = np.mean(comparisons)
+
+        if not hasattr(self, 'accumulated_sum'):
+            self.new_pass()
+
+        self.accumulated_sum += np.sum(comparisons)
+        self.accumulated_count += len(comparisons)
+        
         return accuracy
+
+    def calculate_accumulated(self):
+        accuracy = self.accumulated_sum / self.accumulated_count
+        return accuracy
+
+    def new_pass(self):
+        self.accumulated_sum = 0
+        self.accumulated_count = 0
 
 class Accuracy_Categorical(Accuracy):
     def compare(self, predictions, y):
