@@ -40,11 +40,11 @@ class Model:
 
 
     def forward(self, X):
-        self.input_layer.forward(X)
+        self.input_layer.forward(X, training=True)
         for layer in self.layers:
-            layer.forward(layer.prev.output)
+            layer.forward(layer.prev.output, training=True)
 
-        self.output_layer_activation.forward(self.layers[-1].output)
+        self.output_layer_activation.forward(self.layers[-1].output, training=True)
 
         # return layer.output
         return self.output_layer_activation.output

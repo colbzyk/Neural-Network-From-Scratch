@@ -7,6 +7,7 @@ import urllib
 import urllib.request
 from zipfile import ZipFile
 import cv2
+import pickle
 
 #DATA DOWNLOAD 
 # URL = 'https://nnfs.io/datasets/fashion_mnist_images.zip'
@@ -42,16 +43,71 @@ def create_data_mnist(path):
     return X, y, X_test, y_test
 
 class Model:
+
+    def save_parameters(self, path):
+        with open(path, 'wb') as f:
+            pickle.dump(self.get_parameters(), f)
+
+    def load_parameters(self, path):
+        with open(path, 'rb') as f:
+            self.set_parameters(pickle.load(f))
+
+    def set_parameters(self, parameters):
+        for parameter_set, layer in zip(parameters, self.trainable_layers):
+            layer.set_parameters(*parameter_set)
+    
+    def get_parameters(self):
+        parameters = []
+        for layer in self.trainable_layers:
+            parameters.append(layer.get_parameters())
+        return parameters
+    
+    def evaluate(self, X_val, y_val, *, batch_size=None):
+        validation_steps = 1
+        if batch_size is not None:
+            validation_steps = len(X_val) // batch_size
+            if validation_steps * batch_size < len(X_val):
+                validation_steps += 1
+
+        self.loss.new_pass()
+        self.accuracy.new_pass()
+
+        for step in range(validation_steps):
+
+            if batch_size is None:
+                batch_X = X_val
+                batch_y = y_val
+            else:
+                batch_X = X_val[step*batch_size:(step+1)*batch_size]
+                batch_y = y_val[step*batch_size:(step+1)*batch_size]
+            
+            output = self.forward(batch_X, training=False)
+
+            self.loss.calculate(output, batch_y)
+
+            predictions = self.output_layer_activation.activation.predictions(output)
+            accuracy = self.accuracy.calculate(predictions, batch_y)
+
+        validation_loss = self.loss.calculate_accumulated()
+        validation_accuracy = self.accuracy.calculate_accumulated()
+        print(f'Validation: ' +
+            f'acc: {validation_accuracy:.3f}, ' +
+            f'loss: {validation_loss:.3f}')
+
+        
     def __init__(self):
         self.layers = []
 
     def add(self, layer):
         self.layers.append(layer)
 
-    def set(self, *, loss, optimizer, accuracy):
-        self.loss = loss
-        self.optimizer = optimizer
-        self.accuracy = accuracy
+    def set(self, *, loss=None, optimizer=None, accuracy=None):
+        if loss is not None:
+            self.loss = loss
+        if optimizer is not None:
+            self.optimizer = optimizer
+        if accuracy is not None:
+            self.accuracy = accuracy
 
     def train(self, X, y, *, epochs=1, batch_size=None, print_every=1, validation_data=None):
         train_steps = 1
@@ -121,30 +177,7 @@ class Model:
                 f'lr: {self.optimizer.current_learning_rate}')
 
             if validation_data is not None:
-                self.loss.new_pass()
-                self.accuracy.new_pass()
-
-                for step in range(validation_steps):
-
-                    if batch_size is None:
-                        batch_X = X_val
-                        batch_y = y_val
-                    else:
-                        batch_X = X_val[step*batch_size:(step+1)*batch_size]
-                        batch_y = y_val[step*batch_size:(step+1)*batch_size]
-                    
-                    output = self.forward(batch_X, training=False)
-
-                    self.loss.calculate(output, batch_y)
-
-                    predictions = self.output_layer_activation.activation.predictions(output)
-                    accuracy = self.accuracy.calculate(predictions, batch_y)
-
-                validation_loss = self.loss.calculate_accumulated()
-                validation_accuracy = self.accuracy.calculate_accumulated()
-                print(f'Validation:, ' +
-                    f'acc: {validation_accuracy:.3f}, ' +
-                    f'loss: {validation_loss:.3f}')
+                self.evaluate(*validation_data, batch_size=batch_size)
 
 
     def forward(self, X, training):
@@ -188,7 +221,8 @@ class Model:
             if hasattr(self.layers[i], 'weights'):
                 self.trainable_layers.append(self.layers[i])
 
-        self.loss.remember_trainable_layers(self.trainable_layers)
+        if self.loss is not None:
+            self.loss.remember_trainable_layers(self.trainable_layers)
 
 X, y, X_test, y_test = create_data_mnist('Classification_Model/fashion_mnist_images')
 
@@ -211,6 +245,13 @@ model.add(Activation_Relu())
 model.add(Layer_Dense(128, 10))
 
 
-model.set(loss = Loss_CategoricleCrossentropy(), optimizer = Optimizer_Adam(learning_rate = 0.01, decay= 1e-3), accuracy = Accuracy_Categorical())
+# model.set(loss = Loss_CategoricleCrossentropy(), optimizer = Optimizer_Adam(learning_rate = 0.01, decay= 1e-3), accuracy = Accuracy_Categorical())
+# model.finalize()
+# #validation_data=(X_test, y_test)
+# model.train(X, y, epochs=10, batch_size=128, print_every=100)
+# model.save_parameters('fashion_mnist.parms')
+
+model.set(loss=Loss_CategoricleCrossentropy(), accuracy= Accuracy_Categorical())
 model.finalize()
-model.train(X, y, validation_data=(X_test, y_test), epochs=10, batch_size=128, print_every=100)
+model.load_parameters('fashion_mnist.parms')
+model.evaluate(X_test,y_test)
