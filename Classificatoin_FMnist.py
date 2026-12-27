@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from nnfs.datasets import spiral_data, vertical_data
-from Classification_Components import Layer_Dense, Activation_Relu, Activation_Sigmoid, Loss_BinaryCrossentropy, Optimizer_Adam, Layer_Dropout, Activation_Softmax_Loss_CategoricalCrossentropy, Layer_Input, Loss_CategoricleCrossentropy, Accuracy_Categorical
+from Classification_Model.Classification_Components import Layer_Dense, Activation_Relu, Activation_Sigmoid, Loss_BinaryCrossentropy, Optimizer_Adam, Layer_Dropout, Activation_Softmax_Loss_CategoricalCrossentropy, Layer_Input, Loss_CategoricleCrossentropy, Accuracy_Categorical
 import os
 import urllib
 import urllib.request
